@@ -50,8 +50,8 @@ export function buildShip(scene) {
     color: 0x8c5a38, roughness: 0.5, metalness: 0.9, envMapIntensity: 0.9,
   });
   const matGlass = new THREE.MeshPhysicalMaterial({
-    color: 0xbfe2e8, transparent: true, opacity: 0.035, roughness: 0.04,
-    metalness: 0, envMapIntensity: 0.35, side: THREE.DoubleSide, depthWrite: false,
+    color: 0xbfe2e8, transparent: true, opacity: 0.025, roughness: 0.04,
+    metalness: 0, envMapIntensity: 0.12, side: THREE.DoubleSide, depthWrite: false,
   });
 
   const emit = (color, day, night = 0) => {
@@ -70,7 +70,7 @@ export function buildShip(scene) {
 
   // ---------- Helpers ----------
   function addCollider(mesh, pad = 0) {
-    mesh.updateMatrixWorld(true);
+    mesh.updateWorldMatrix(true, false); // parents first: groups may have stale matrices
     const b = new THREE.Box3().setFromObject(mesh);
     b.expandByScalar(pad);
     colliders.push(b);
@@ -399,7 +399,7 @@ export function buildShip(scene) {
     box(matFabric, 0.5, 0.55, 0.07, 0, 0.79, 0.245, { parent: s, rx: 0.12 });
     box(matDarkMetal, 0.1, 0.05, 0.42, -0.32, 0.52, 0.02, { parent: s });
     box(matDarkMetal, 0.1, 0.05, 0.42, 0.32, 0.52, 0.02, { parent: s });
-    const b = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 0.6, z + 0.1), new THREE.Vector3(0.7, 1.2, 0.75));
+    const b = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x, 0.6, z + 0.1), new THREE.Vector3(0.6, 1.2, 0.7));
     colliders.push(b);
     return s;
   }
@@ -616,6 +616,7 @@ export function buildShip(scene) {
     restT = t;
     for (const p of practicals) p.light.intensity = THREE.MathUtils.lerp(p.day, p.night, t);
     for (const e of emissives) e.mat.emissiveIntensity = THREE.MathUtils.lerp(e.day, e.night, t);
+    scene.environmentIntensity = THREE.MathUtils.lerp(0.07, 0.018, t);
   }
 
   // Subtle light flicker on the mid corridor light

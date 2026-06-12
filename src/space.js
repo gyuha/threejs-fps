@@ -40,18 +40,44 @@ export function buildSpace(scene) {
     group.add(pts);
     return pts;
   }
-  const layerFar = starLayer(2600, 700, 1.6, 0.0045, 0.05);
-  const layerNear = starLayer(1200, 420, 2.4, 0.011, 0.0);
-  const layerBright = starLayer(140, 550, 4.0, 0.008, 0.1);
+  const layerFar = starLayer(2600, 700, 1.6, 0.009, 0.05);
+  const layerNear = starLayer(1200, 420, 2.4, 0.022, 0.0);
+  const layerBright = starLayer(140, 550, 4.0, 0.015, 0.1);
 
   // --- Planet with atmosphere rim, drifting past the windows ---
   const planetGroup = new THREE.Group();
   group.add(planetGroup);
   const planetR = 70;
+  // self-shaded planet: fixed sun dir baked into the shader so no scene light
+  // is needed (a real DirectionalLight would flood the ship interior).
   const planet = new THREE.Mesh(
     new THREE.SphereGeometry(planetR, 48, 32),
-    new THREE.MeshStandardMaterial({
-      map: planetTexture(1024), roughness: 1, metalness: 0, fog: false,
+    new THREE.ShaderMaterial({
+      fog: false,
+      uniforms: {
+        map: { value: planetTexture(1024) },
+        sunDir: { value: new THREE.Vector3(-0.55, 0.35, 0.35).normalize() },
+      },
+      vertexShader: /* glsl */`
+        varying vec3 vN; varying vec2 vUv;
+        void main() {
+          vN = normalize(mat3(modelMatrix) * normal);
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: /* glsl */`
+        uniform sampler2D map; uniform vec3 sunDir;
+        varying vec3 vN; varying vec2 vUv;
+        void main() {
+          vec3 alb = texture2D(map, vUv).rgb;
+          float ndl = dot(normalize(vN), sunDir);
+          float day = smoothstep(-0.08, 0.25, ndl);
+          vec3 col = alb * (0.03 + 1.15 * day);
+          // warm terminator band
+          float term = smoothstep(-0.12, 0.05, ndl) * (1.0 - smoothstep(0.05, 0.3, ndl));
+          col += vec3(0.35, 0.16, 0.05) * term * alb;
+          gl_FragColor = vec4(col, 1.0);
+        }`,
     }),
   );
   planetGroup.add(planet);
@@ -79,11 +105,6 @@ export function buildSpace(scene) {
     }),
   );
   planetGroup.add(atmo);
-  // sun light for the planet (does not reach interior: distance-limited interior lights dominate)
-  const sun = new THREE.DirectionalLight(0xfff2e0, 3.4);
-  sun.position.set(-300, 120, -200);
-  scene.add(sun);
-  sun.target = planetGroup;
 
   // --- Nebula billboards ---
   const nebTints = [[90, 60, 160], [40, 90, 150], [150, 70, 110]];

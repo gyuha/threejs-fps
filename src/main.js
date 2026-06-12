@@ -41,7 +41,16 @@ window.addEventListener('resize', () => {
 
 // ---- Debug hooks for the automated screenshot/judge loop ----
 window.__demo = {
+  scene,
+  debugLights: () => {
+    const out = [];
+    scene.traverse((o) => {
+      if (o.isLight) out.push({ type: o.type, color: o.color.getHexString(), i: +o.intensity.toFixed(2) });
+    });
+    return out;
+  },
   setPose: (x, z, yaw, pitch) => player.setPose(x, z, yaw, pitch),
+  playerPos: () => ({ x: +player.position.x.toFixed(2), z: +player.position.z.toFixed(2) }),
   setRest: (t) => ship.setRest(t),
   hideOverlay: () => {
     window.__noOverlay = true;
