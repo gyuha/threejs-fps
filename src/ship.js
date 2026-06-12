@@ -106,9 +106,11 @@ export function buildShip(scene) {
       segs.push([z0 + len / 2, h / 2, len, h]);
     } else if (door) {
       const { z, w = 0.9, dh = 2.12 } = door;
-      if (z - w / 2 > z0 + 0.01) segs.push([(z0 + z - w / 2) / 2, h / 2, (z - w / 2) - z0, h]);
-      if (z1 > z + w / 2 + 0.01) segs.push([(z + w / 2 + z1) / 2, h / 2, z1 - (z + w / 2), h]);
-      segs.push([z, dh + (h - dh) / 2, w, h - dh]); // lintel
+      // recess wall ends/lintel into the frame trim so faces aren't coplanar (z-fighting)
+      const e = w / 2 + 0.05;
+      if (z - e > z0 + 0.01) segs.push([(z0 + z - e) / 2, h / 2, (z - e) - z0, h]);
+      if (z1 > z + e + 0.01) segs.push([(z + e + z1) / 2, h / 2, z1 - (z + e), h]);
+      segs.push([z, (dh + 0.05 + h) / 2, 2 * e, h - dh - 0.05]); // lintel
     } else if (win) {
       const { z, w = 0.78, y = 1.45, wh = 0.72 } = win;
       if (z - w / 2 > z0 + 0.01) segs.push([(z0 + z - w / 2) / 2, h / 2, (z - w / 2) - z0, h]);
@@ -119,12 +121,13 @@ export function buildShip(scene) {
     for (const [zc, yc, zl, yl] of segs) box(mat, t, yl, zl, x, yc, zc, { collide: true });
     if (win) {
       const { z, w = 0.78, y = 1.45, wh = 0.72 } = win;
-      // chunky frame + glass
-      const ft = 0.07;
-      box(matAccent, t + 0.1, ft, w + ft * 2, x, y - wh / 2 - ft / 2, z);
-      box(matAccent, t + 0.1, ft, w + ft * 2, x, y + wh / 2 + ft / 2, z);
-      box(matAccent, t + 0.1, wh, ft, x, y, z - w / 2 - ft / 2);
-      box(matAccent, t + 0.1, wh, ft, x, y, z + w / 2 + ft / 2);
+      // chunky frame + glass. ov: rails overlap into the opening so the wall
+      // edge faces sit behind the frame instead of coplanar with it (z-fighting)
+      const ft = 0.07, ov = 0.025;
+      box(matAccent, t + 0.1, ft + ov, w + ft * 2, x, y - wh / 2 - ft / 2 + ov / 2, z);
+      box(matAccent, t + 0.1, ft + ov, w + ft * 2, x, y + wh / 2 + ft / 2 - ov / 2, z);
+      box(matAccent, t + 0.1, wh, ft + ov, x, y, z - w / 2 - ft / 2 + ov / 2);
+      box(matAccent, t + 0.1, wh, ft + ov, x, y, z + w / 2 + ft / 2 - ov / 2);
       const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, wh), matGlass);
       glass.rotation.y = Math.PI / 2;
       glass.position.set(x, y, z);
