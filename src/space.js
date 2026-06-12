@@ -73,14 +73,14 @@ export function buildSpace(scene) {
       fragmentShader: /* glsl */`
         varying vec3 vN; varying vec3 vV; uniform vec3 c;
         void main() {
-          float f = pow(1.0 - abs(dot(vN, vV)), 2.4);
-          gl_FragColor = vec4(c, f * 1.4);
+          float f = pow(1.0 - abs(dot(vN, vV)), 2.2);
+          gl_FragColor = vec4(c, f * 1.8);
         }`,
     }),
   );
   planetGroup.add(atmo);
   // sun light for the planet (does not reach interior: distance-limited interior lights dominate)
-  const sun = new THREE.DirectionalLight(0xfff2e0, 2.4);
+  const sun = new THREE.DirectionalLight(0xfff2e0, 3.4);
   sun.position.set(-300, 120, -200);
   scene.add(sun);
   sun.target = planetGroup;

@@ -203,11 +203,11 @@ export function paintedMaps(size = 512, base = '#c4622a', repeat = [1, 1]) {
   const [rc, rctx] = canvas(size);
   ctx.fillStyle = base; ctx.fillRect(0, 0, size, size);
   rctx.fillStyle = '#8c8c8c'; rctx.fillRect(0, 0, size, size);
-  grime(ctx, size, 16, '60,40,25', size * 0.15, 0.25);
-  scratches(ctx, size, 70, '120,120,125', 0.5); // chips to metal
-  scratches(ctx, size, 50, '70,40,20', 0.4);
-  grime(rctx, size, 16, '200,200,200', size * 0.12, 0.5);
-  scratches(rctx, size, 70, '60,60,60', 0.6);
+  grime(ctx, size, 14, '60,40,25', size * 0.16, 0.18);
+  scratches(ctx, size, 26, '125,122,120', 0.3); // chips to metal
+  scratches(ctx, size, 20, '80,48,24', 0.25);
+  grime(rctx, size, 12, '190,190,190', size * 0.12, 0.4);
+  scratches(rctx, size, 26, '70,70,70', 0.4);
   return {
     map: tex(c, { repeat }),
     roughnessMap: tex(rc, { srgb: false, repeat }),
@@ -361,7 +361,7 @@ export function nebulaTexture(size = 512, tint = [90, 60, 160]) {
 export function planetTexture(size = 1024) {
   const [c, ctx] = canvas(size);
   // banded gas-terrestrial hybrid: ochre bands + dark seas
-  const bands = ['#b78550', '#a06b3c', '#c9975f', '#8a5a34', '#bd8a52', '#96653a'];
+  const bands = ['#c08a4e', '#8a5527', '#d8a468', '#6e421f', '#c08f55', '#7c4e26'];
   for (let y = 0; y < size; y++) {
     const t = y / size;
     const idx = Math.floor(t * bands.length + Math.sin(t * 21) * 0.5 + 0.5);

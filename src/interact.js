@@ -20,37 +20,31 @@ export function createInteractions(camera, ship, player) {
   for (const it of ship.interactables) targets.push(it.object);
   const byId = Object.fromEntries(ship.interactables.map((i) => [i.id, i]));
 
-  // emissive pulse highlight on hovered group
-  const highlightMats = new Map(); // mat -> originalEmissiveIntensity? we add overlay instead
-  function setHighlight(group, on) {
-    group.traverse((o) => {
+  // Materials are shared across the ship: clone the non-emissive ones per
+  // interactable so the hover tint cannot bleed onto the rest of the scene.
+  const BLACK = new THREE.Color(0x000000);
+  const GLOW = new THREE.Color(0x4a2c10);
+  const hlMeshes = new Map(); // interactable id -> meshes with cloned materials
+  for (const it of ship.interactables) {
+    const list = [];
+    it.object.traverse((o) => {
       if (!o.isMesh || !o.material || !o.material.emissive) return;
-      if (on) {
-        if (!highlightMats.has(o.material)) {
-          highlightMats.set(o.material, {
-            e: o.material.emissive.clone(), i: o.material.emissiveIntensity,
-          });
-        }
-      } else {
-        const orig = highlightMats.get(o.material);
-        if (orig) {
-          o.material.emissive.copy(orig.e);
-          o.material.emissiveIntensity = orig.i;
-        }
-      }
+      if (!o.material.emissive.equals(BLACK)) return; // leave glowing parts alone
+      o.material = o.material.clone();
+      list.push(o);
     });
-    if (!on) highlightMats.clear();
+    hlMeshes.set(it.id, list);
+  }
+  function setHighlight(it, on) {
+    for (const o of hlMeshes.get(it.id)) {
+      o.material.emissive.copy(on ? GLOW : BLACK);
+      o.material.emissiveIntensity = 1;
+    }
   }
   function pulseHighlight(t) {
     if (!hovered) return;
-    const k = 0.10 + Math.sin(t * 6) * 0.05;
-    hovered.object.traverse((o) => {
-      if (!o.isMesh || !o.material || !o.material.emissive) return;
-      const orig = highlightMats.get(o.material);
-      if (!orig) return;
-      o.material.emissive.copy(orig.e).lerp(new THREE.Color(0xffc878), 0.8);
-      o.material.emissiveIntensity = orig.i + k;
-    });
+    const k = 1.0 + Math.sin(t * 6) * 0.4;
+    for (const o of hlMeshes.get(hovered.id)) o.material.emissiveIntensity = k;
   }
 
   function status() {
@@ -119,7 +113,7 @@ export function createInteractions(camera, ship, player) {
 
   document.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyE' || busy || !hovered) return;
-    setHighlight(hovered.object, false);
+    setHighlight(hovered, false);
     promptEl.style.opacity = 0;
     const act = actions[hovered.id];
     hovered = null;
@@ -136,10 +130,10 @@ export function createInteractions(camera, ship, player) {
       if (id && byId[id]) found = byId[id];
     }
     if (found !== hovered) {
-      if (hovered) setHighlight(hovered.object, false);
+      if (hovered) setHighlight(hovered, false);
       hovered = found;
       if (hovered) {
-        setHighlight(hovered.object, true);
+        setHighlight(hovered, true);
         promptEl.textContent = hovered.prompt;
         promptEl.style.opacity = 1;
       } else {

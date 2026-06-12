@@ -27,7 +27,7 @@ export function buildShip(scene) {
   const matFloor = new THREE.MeshStandardMaterial({
     ...floorMaps, roughness: 1, metalness: 0.85, envMapIntensity: 0.8,
   });
-  const grate = grateMaps(512, [1, 3]);
+  const grate = grateMaps(512, [1, 7]);
   const matGrate = new THREE.MeshStandardMaterial({
     ...grate, roughness: 1, metalness: 0.9, envMapIntensity: 0.7,
   });
@@ -64,8 +64,7 @@ export function buildShip(scene) {
   const matStripWarm = emit(0xffb46e, 2.4, 0.15);
   const matStripTeal = emit(0x39e6d8, 1.8, 0.5);
   const matPanelLight = emit(0xffe5c4, 1.7, 0.06);
-  const matNightRed = emit(0xff5a3c, 0.0, 1.6); // rest-cycle strips
-  emissives[emissives.length - 1].day = 0.0;
+  const matNightRed = emit(0xff5a3c, 0.12, 1.6); // rest-cycle strips, faint by day
   const matBtnRed = emit(0xff4830, 1.8, 1.0);
   const matBtnGreen = emit(0x52ff7a, 1.6, 0.8);
 
@@ -165,18 +164,16 @@ export function buildShip(scene) {
 
   // ---------- Corridor (x -1.1..1.1, z -6..6) ----------
   floorPlate(-1.1, 1.1, -6, 6);
-  // center grate strip
-  for (let z = -5; z <= 5; z += 2) {
-    box(matGrate, 0.9, 0.04, 1.9, 0, 0.021, z);
-  }
+  // center grate strip (continuous)
+  box(matGrate, 0.9, 0.04, 11.8, 0, 0.021, 0);
   ceiling(-1.1, 1.1, -6, 6);
 
   // +X wall: quarters door, bathroom door, porthole
   wallX(1.1, -6, -4.5, matHull);
   wallX(1.1, -4.5, -1.2, matHull, { door: { z: -2.85 } });
-  wallX(1.1, -1.2, 2.6, matHull, { win: { z: 0.7 } });
+  wallX(1.1, -1.2, 2.6, matHull);
   wallX(1.1, 2.6, 4.6, matHull, { door: { z: 3.6, w: 0.8 } });
-  wallX(1.1, 4.6, 6, matHull);
+  wallX(1.1, 4.6, 6, matHull, { win: { z: 5.3 } });
   // -X wall: galley door, two portholes
   wallX(-1.1, -6, -2.2, matHull, { win: { z: -3.6 } });
   wallX(-1.1, -2.2, 0, matHull);
@@ -237,6 +234,74 @@ export function buildShip(scene) {
   box(matAccent, 0.45, 0.42, 0.45, -0.72, 0.71, 5.45, { collide: true, cast: true });
   box(matRubber, 0.5, 0.06, 0.5, -0.75, 0.53, 5.5);
 
+  // Kick plates along wall bases (between doorways)
+  for (const [x, z0, z1] of [
+    [1.06, -6, -3.35], [1.06, -2.35, 3.15], [1.06, 4.05, 6],
+    [-1.06, -6, 1.0], [-1.06, 2.0, 6],
+  ]) {
+    box(matRubber, 0.05, 0.16, z1 - z0, x, 0.08, (z0 + z1) / 2);
+  }
+  // Orange handrail on -X wall with brackets
+  for (const [z0, z1] of [[-5.6, 0.9], [2.1, 5.6]]) {
+    cyl(matAccent, 0.028, z1 - z0, -1.0, 1.02, (z0 + z1) / 2, 'z', { seg: 8 });
+    for (let z = z0 + 0.4; z < z1; z += 1.6) {
+      box(matDarkMetal, 0.08, 0.05, 0.05, -1.015, 1.02, z);
+    }
+  }
+  // Accent stripe down the +X wall
+  box(matAccent, 0.012, 0.1, 5.4, 1.045, 1.7, 0.35);
+  box(matAccent, 0.012, 0.1, 2.5, 1.045, 1.7, -4.75);
+  // Piping manifold greeble on -X wall (bare section z -2.2..0)
+  {
+    const mx = -1.02, mz = -1.1;
+    box(matDarkMetal, 0.12, 1.4, 0.7, mx, 1.15, mz);
+    for (let i = 0; i < 3; i++) {
+      cyl(matPipeCopper, 0.035, 1.3, mx + 0.04, 1.15, mz - 0.22 + i * 0.22, 'y', { seg: 8 });
+    }
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 8, 20), matAccent);
+    wheel.rotation.y = Math.PI / 2;
+    wheel.position.set(mx + 0.1, 1.55, mz);
+    group.add(wheel);
+    box(matBtnGreen, 0.03, 0.05, 0.05, mx + 0.05, 0.75, mz + 0.25);
+  }
+  // Intercom panel on +X wall (bare section near cockpit)
+  {
+    box(matDarkMetal, 0.07, 0.5, 0.36, 1.05, 1.5, -5.1);
+    box(matStripTeal, 0.02, 0.1, 0.2, 1.015, 1.62, -5.1);
+    box(matBtnRed, 0.02, 0.05, 0.06, 1.015, 1.4, -5.18);
+    box(matBtnGreen, 0.02, 0.05, 0.06, 1.015, 1.4, -5.02);
+  }
+  // Air vents near the floor
+  for (const [x, z] of [[1.04, 2.0], [-1.04, 4.0]]) {
+    box(matDarkMetal, 0.06, 0.3, 0.55, x, 0.35, z);
+    box(matGrate, 0.03, 0.22, 0.45, x + (x > 0 ? -0.025 : 0.025), 0.35, z);
+  }
+
+  // Exterior hull cladding so window views read as ship hull, not interior panels
+  const matHullExt = new THREE.MeshStandardMaterial({
+    color: 0x2e3136, roughness: 0.6, metalness: 0.85, envMapIntensity: 0.5,
+  });
+  // galley shell
+  box(matHullExt, 3.3, 3.0, 0.1, -2.65, 1.4, -0.13);
+  box(matHullExt, 3.3, 3.0, 0.1, -2.65, 1.4, 3.13);
+  box(matHullExt, 0.1, 3.0, 3.5, -4.23, 1.4, 1.5);
+  box(matHullExt, 3.3, 0.1, 3.5, -2.65, 2.9, 1.5);
+  // quarters shell
+  box(matHullExt, 3.4, 3.0, 0.1, 2.75, 1.4, -4.63);
+  box(matHullExt, 3.4, 3.0, 0.1, 2.75, 1.4, -1.07);
+  box(matHullExt, 0.1, 3.0, 3.7, 4.43, 1.4, -2.85);
+  box(matHullExt, 3.4, 0.1, 3.7, 2.75, 2.9, -2.85);
+  // bathroom shell
+  box(matHullExt, 2.2, 3.0, 0.1, 2.15, 1.4, 2.47);
+  box(matHullExt, 2.2, 3.0, 0.1, 2.15, 1.4, 4.73);
+  box(matHullExt, 0.1, 3.0, 2.5, 3.23, 1.4, 3.6);
+  box(matHullExt, 2.2, 0.1, 2.5, 2.15, 2.9, 3.6);
+  // corridor + cockpit roof/floor shell (hides bare backs at oblique angles)
+  box(matHullExt, 2.6, 0.1, 12.4, 0, 2.95, 0);
+  box(matHullExt, 2.6, 0.1, 12.4, 0, -0.35, 0);
+  box(matHullExt, 4.8, 0.1, 4.6, 0, 2.95, -8.1);
+  box(matHullExt, 4.8, 0.1, 4.6, 0, -0.35, -8.1);
+
   // ---------- Cockpit (x -2.2..2.2, z -10.2..-6) ----------
   floorPlate(-2.2, 2.2, -10.2, -6);
   ceiling(-2.2, 2.2, -10.2, -6);
@@ -276,7 +341,7 @@ export function buildShip(scene) {
     colliders.push(b);
   }
   // Exterior nose plate visible below viewport
-  box(matDarkMetal, 5.2, 0.25, 3.4, 0, 0.25, -12.0, { rx: 0.22 });
+  box(matDarkMetal, 5.6, 0.25, 3.6, 0, -0.65, -12.4, { rx: 0.12 });
 
   // Console dash
   const dash = new THREE.Group();
@@ -307,11 +372,20 @@ export function buildShip(scene) {
   screen(scrT, 0.62, 0.4, -0.95, 0.95, -0.42, -0.42, dash);
   screen(scrB, 0.62, 0.4, 0, 0.98, -0.46, -0.42, dash);
   screen(scrO, 0.62, 0.4, 0.95, 0.95, -0.42, -0.42, dash);
-  // button clusters
-  for (let i = 0; i < 14; i++) {
-    const bx = -1.5 + (i % 7) * 0.5, bz = -0.12 + Math.floor(i / 7) * 0.16;
-    box(i % 3 === 0 ? matBtnRed : i % 3 === 1 ? matBtnGreen : matStripWarm,
-      0.07, 0.025, 0.07, bx, 0.84 + bz * -0.18, bz, { parent: dash, rx: -0.18 });
+  // button clusters between the screens, on the sloped top
+  for (let i = 0; i < 12; i++) {
+    const side = i < 6 ? -1 : 1;
+    const k = i % 6;
+    const bx = side * (0.34 + (k % 3) * 0.11);
+    const bz = -0.02 + Math.floor(k / 3) * 0.14;
+    box(k % 3 === 0 ? matBtnRed : k % 3 === 1 ? matBtnGreen : matStripWarm,
+      0.06, 0.03, 0.06, bx, 0.875 - (bz + 0.02) * 0.18, bz, { parent: dash, rx: -0.18 });
+  }
+  // throttle levers in a recessed slot
+  box(matRubber, 0.26, 0.02, 0.18, -0.13, 0.878, 0.06, { parent: dash, rx: -0.18 });
+  for (const lx of [-0.18, -0.08]) {
+    box(matDarkMetal, 0.03, 0.12, 0.03, lx, 0.93, 0.04, { parent: dash, rx: 0.35 });
+    box(matAccent, 0.05, 0.04, 0.05, lx, 0.985, 0.02, { parent: dash, rx: 0.35 });
   }
   // Pilot seats
   function seat(x, z) {
@@ -338,6 +412,14 @@ export function buildShip(scene) {
     screen(sx < 0 ? scrO : scrT, 0.5, 0.34, sx * 1.78, 1.35, -8.6, 0, group, sx < 0 ? Math.PI / 2 : -Math.PI / 2);
     box(matPipe, 0.06, 0.5, 0.06, sx * 2.05, 1.7, -7.6);
     box(matDarkMetal, 0.2, 0.3, 0.4, sx * 2.05, 2.1, -7.6);
+  }
+  // cockpit side wall dressing: stripes, conduit runs, small panels
+  for (const sx of [-1, 1]) {
+    box(matAccent, 0.012, 0.14, 3.4, sx * 2.12, 1.9, -8.1);
+    cyl(matPipe, 0.03, 3.6, sx * 2.1, 2.25, -8.0, 'z', { seg: 8 });
+    box(matDarkMetal, 0.08, 0.4, 0.5, sx * 2.1, 1.3, -7.0);
+    box(sx < 0 ? matBtnGreen : matBtnRed, 0.03, 0.06, 0.08, sx * 2.05, 1.42, -7.0);
+    box(matGrate, 0.06, 0.3, 0.5, sx * 2.11, 0.5, -9.4);
   }
   // Overhead switch panel
   box(matDarkMetal, 1.4, 0.08, 0.7, 0, CEIL - 0.16, -8.9, { rx: 0.3 });
@@ -381,15 +463,30 @@ export function buildShip(scene) {
   bed.traverse((o) => { if (o.isMesh) o.userData.interactRoot = 'bed'; });
   interactables.push({ id: 'bed', object: bed, prompt: 'E: Sleep' });
 
-  // Wall locker + shelf + lamp
-  box(matDarkMetal, 0.6, 1.9, 0.5, 1.55, 0.95, -4.1, { collide: true, cast: true });
-  box(matAccent, 0.56, 0.04, 0.46, 1.55, 1.4, -4.1);
-  box(matBtnGreen, 0.04, 0.06, 0.04, 1.78, 1.0, -3.9);
+  // Shelf + lamp
   box(matHull, 0.9, 0.06, 0.35, 3.8, 1.5, -1.45);
   box(matRubber, 0.2, 0.12, 0.18, 3.6, 1.59, -1.45);
   box(matStripWarm, 0.12, 0.04, 0.12, 3.6, 1.66, -1.45);
+  // Far wall: fabric acoustic panels + locker bank + status screen
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 2; j++) {
+      box(i % 2 === j % 2 ? matFabric : matFabricLight, 0.05, 0.62, 0.62,
+        4.2, 1.05 + j * 0.68, -3.0 + i * 0.68);
+    }
+  }
+  box(matDarkMetal, 0.8, 2.1, 0.35, 1.7, 1.05, -4.2, { collide: true });
+  box(matAccent, 0.6, 0.5, 0.03, 1.7, 1.5, -4.01);
+  box(matRubber, 0.05, 0.16, 0.04, 1.5, 0.9, -4.0);
+  box(matRubber, 0.05, 0.16, 0.04, 1.9, 0.9, -4.0);
+  screen(scrT, 0.4, 0.3, 4.21, 2.25, -2.32, 0, group, -Math.PI / 2);
+  // entry wall: vent + stripe + cable run
+  box(matAccent, 0.012, 0.12, 1.6, 1.18, 1.8, -2.0);
+  cyl(matPipe, 0.03, 1.4, 1.95, 2.3, -1.28, 'x', { seg: 8 });
+  box(matDarkMetal, 0.3, 0.24, 0.1, 2.8, 2.25, -1.28);
+  // ceiling vent grille
+  box(matGrate, 0.5, 0.02, 0.4, 3.6, CEIL - 0.015, -2.0);
   // Quarters light: warm + small
-  const qLight = new THREE.PointLight(0xffc89a, 2.6, 6, 2);
+  const qLight = new THREE.PointLight(0xffb070, 2.6, 6, 2);
   qLight.position.set(2.7, CEIL - 0.3, -2.85);
   qLight.castShadow = true;
   qLight.shadow.mapSize.set(512, 512);
@@ -398,8 +495,9 @@ export function buildShip(scene) {
   practicals.push({ light: qLight, day: 2.6, night: 0.35 });
   box(matDarkMetal, 0.5, 0.06, 0.5, 2.7, CEIL - 0.03, -2.85);
   box(matPanelLight, 0.38, 0.02, 0.38, 2.7, CEIL - 0.062, -2.85);
-  // night reading strip above bed
-  box(matNightRed, 0.8, 0.03, 0.05, 3.45, 1.9, -3.95);
+  // night reading strip above bed (recessed housing against the wall)
+  box(matDarkMetal, 0.9, 0.07, 0.09, 3.45, 1.9, -4.38);
+  box(matNightRed, 0.8, 0.03, 0.04, 3.45, 1.9, -4.34);
 
   // ---------- Galley (x -4.1..-1.1, z 0..3) ----------
   floorPlate(-4.1, -1.24, 0, 3);
@@ -440,6 +538,22 @@ export function buildShip(scene) {
     box(matDarkMetal, 0.08, 0.45, 0.08, sx, 0.22, 1.95);
     box(matFabric, 0.34, 0.07, 0.34, sx, 0.48, 1.95, { collide: true, cast: true });
   }
+  // z=0 wall: shelf with canisters + poster panel + pipe run
+  box(matHull, 1.4, 0.05, 0.3, -2.7, 1.45, 0.25);
+  box(matRubber, 1.4, 0.03, 0.04, -2.7, 1.52, 0.39); // retaining lip
+  for (let i = 0; i < 4; i++) {
+    cyl(i % 2 ? matPipeCopper : matDarkMetal, 0.07, 0.26, -3.2 + i * 0.34, 1.61, 0.25, 'y', { seg: 10 });
+  }
+  box(matFabric, 0.7, 0.5, 0.04, -1.9, 1.7, 0.1);
+  box(matAccent, 0.76, 0.05, 0.05, -1.9, 1.98, 0.1);
+  cyl(matPipe, 0.035, 2.6, -2.6, 2.25, 0.12, 'x', { seg: 8 });
+  // z=3 wall: storage cabinet + vent + stripe
+  box(matDarkMetal, 0.8, 1.1, 0.3, -3.5, 0.55, 2.78, { collide: true });
+  box(matAccent, 0.7, 0.04, 0.26, -3.5, 1.12, 2.78);
+  box(matGrate, 0.5, 0.3, 0.04, -2.3, 2.2, 2.9);
+  box(matAccent, 1.8, 0.1, 0.012, -2.2, 1.7, 2.92);
+  // ceiling vent
+  box(matGrate, 0.5, 0.02, 0.4, -3.4, CEIL - 0.015, 1.0);
   // galley light: neutral white
   const gLight = new THREE.PointLight(0xffe9c8, 2.8, 6, 2);
   gLight.position.set(-2.6, CEIL - 0.3, 1.5);
@@ -470,10 +584,18 @@ export function buildShip(scene) {
   box(matRubber, 0.4, 0.05, 0.28, 0, 0.9, -0.85, { parent: bath });
   cyl(matPipe, 0.02, 0.25, 0, 1.02, -0.98, 'y', { parent: bath });
   const mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.6),
-    new THREE.MeshStandardMaterial({ color: 0xc8d4d8, roughness: 0.06, metalness: 1.0, envMapIntensity: 2.0 }));
-  mirror.position.set(2.55, 1.65, 3.06);
+    new THREE.MeshStandardMaterial({ color: 0xaebfc6, roughness: 0.1, metalness: 0.9, envMapIntensity: 6.0 }));
+  mirror.position.set(2.55, 1.65, 2.705);
   group.add(mirror);
-  box(matAccent, 0.58, 0.68, 0.03, 2.55, 1.65, 3.04);
+  box(matAccent, 0.58, 0.68, 0.03, 2.55, 1.65, 2.69);
+  // towel rail + supply shelf + plumbing
+  cyl(matAccent, 0.02, 0.7, 2.95, 1.2, 4.0, 'z', { seg: 8 });
+  box(matFabricLight, 0.06, 0.5, 0.35, 2.98, 0.95, 4.0); // towel
+  box(matHull, 0.5, 0.04, 0.25, 1.45, 1.7, 4.4);
+  box(matRubber, 0.14, 0.18, 0.14, 1.4, 1.81, 4.4);
+  box(matDarkMetal, 0.12, 0.14, 0.12, 1.6, 1.79, 4.4);
+  cyl(matPipeCopper, 0.03, 0.9, 2.55, 0.45, 3.1, 'y', { seg: 8 });
+  box(matGrate, 0.4, 0.02, 0.3, 1.7, CEIL - 0.015, 3.4);
   const bLight = new THREE.PointLight(0xd8ecff, 1.7, 4, 2);
   bLight.position.set(2.1, CEIL - 0.3, 3.6);
   group.add(bLight);
