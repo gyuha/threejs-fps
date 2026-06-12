@@ -333,8 +333,10 @@ export function buildShip(scene) {
     glass.position.set(px, winY, 0);
     front.add(glass);
   }
-  // seal the tilt gap at the ceiling junction
+  // seal the tilt gap at the ceiling junction and the side corner wedges
   box(matCeil, 4.6, 0.12, 0.7, 0, CEIL - 0.02, -9.95);
+  box(matHull, 0.18, CEIL, 0.8, -2.12, CEIL / 2, -9.9);
+  box(matHull, 0.18, CEIL, 0.8, 2.12, CEIL / 2, -9.9);
   // collider for the viewport wall (straight AABB is fine)
   {
     const b = new THREE.Box3(new THREE.Vector3(-2.3, 0, -10.6), new THREE.Vector3(2.3, CEIL, -9.9));
@@ -428,14 +430,14 @@ export function buildShip(scene) {
       -0.55 + i * 0.16, CEIL - 0.2, -8.85, { rx: 0.3 });
   }
   // Cockpit lighting: cool space light + warm console glow
-  const coolSpot = new THREE.SpotLight(0x86b8ff, 10, 14, 0.9, 0.5, 1.6);
+  const coolSpot = new THREE.SpotLight(0x86b8ff, 7, 14, 0.9, 0.5, 1.6);
   coolSpot.position.set(0, 2.2, -10.4);
   coolSpot.target.position.set(0, 0.6, -6.5);
   coolSpot.castShadow = true;
   coolSpot.shadow.mapSize.set(1024, 1024);
   coolSpot.shadow.bias = -0.002;
   group.add(coolSpot, coolSpot.target);
-  practicals.push({ light: coolSpot, day: 10, night: 8 });
+  practicals.push({ light: coolSpot, day: 7, night: 5.5 });
   const consoleGlow = new THREE.PointLight(0xff9a4d, 2.0, 4, 2);
   consoleGlow.position.set(0, 1.2, -9.0);
   group.add(consoleGlow);

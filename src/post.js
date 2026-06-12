@@ -11,7 +11,7 @@ const GrainVignetteShader = {
   uniforms: {
     tDiffuse: { value: null },
     time: { value: 0 },
-    grain: { value: 0.045 },
+    grain: { value: 0.028 },
     vignette: { value: 0.55 },
   },
   vertexShader: /* glsl */`

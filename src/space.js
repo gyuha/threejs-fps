@@ -56,7 +56,7 @@ export function buildSpace(scene) {
       fog: false,
       uniforms: {
         map: { value: planetTexture(1024) },
-        sunDir: { value: new THREE.Vector3(-0.55, 0.35, 0.35).normalize() },
+        sunDir: { value: new THREE.Vector3(-0.85, 0.3, 0.12).normalize() },
       },
       vertexShader: /* glsl */`
         varying vec3 vN; varying vec2 vUv;
@@ -83,7 +83,7 @@ export function buildSpace(scene) {
   planetGroup.add(planet);
   // atmosphere rim: backside fresnel shell
   const atmo = new THREE.Mesh(
-    new THREE.SphereGeometry(planetR * 1.045, 48, 32),
+    new THREE.SphereGeometry(planetR * 1.06, 48, 32),
     new THREE.ShaderMaterial({
       transparent: true, side: THREE.BackSide, depthWrite: false, fog: false,
       blending: THREE.AdditiveBlending,
@@ -120,17 +120,17 @@ export function buildSpace(scene) {
     group.add(sp);
   }
 
-  // --- Planet drift: slides across the cockpit view (-Z hemisphere) over ~75s ---
-  const DRIFT_PERIOD = 78;
+  // --- Planet drift: slides across the cockpit view over ~60-90s ---
+  // Kepler-ish easing: slow while in the forward view, fast while behind.
+  const DRIFT_PERIOD = 110;
   function placePlanet(t) {
-    // angle sweeps so the planet crosses the forward view, then loops around
-    const a = ((t % DRIFT_PERIOD) / DRIFT_PERIOD) * Math.PI * 2;
-    const dist = 240;
-    // path: mostly ahead and to the left, sweeping right and below
+    const th = ((t % DRIFT_PERIOD) / DRIFT_PERIOD) * Math.PI * 2;
+    const a = th - 0.55 * Math.sin(th);
+    const dist = 250;
     planetGroup.position.set(
-      Math.sin(a) * dist * 0.9 - 30,
+      Math.sin(a) * dist * 0.95 - 30,
       -40 + Math.cos(a * 0.5) * 30,
-      -Math.cos(a) * dist - 60,
+      -Math.cos(a) * dist - 70,
     );
     planet.rotation.y = t * 0.01;
   }
