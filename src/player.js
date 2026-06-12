@@ -17,7 +17,8 @@ export function createPlayer(camera, dom) {
 
   yaw = 0; // three: yaw 0 looks down -Z with this euler order
 
-  dom.addEventListener('click', () => {
+  // listen on document: the #start overlay covers the canvas, so canvas clicks never fire
+  document.addEventListener('click', () => {
     if (!locked) dom.requestPointerLock();
   });
   document.addEventListener('pointerlockchange', () => {
