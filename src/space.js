@@ -60,9 +60,9 @@ export function buildSpace(scene) {
   // ---- nebulae (additive billboards) ----
   const nebulae = [];
   const nebCfg = [
-    { x: 380, y: 120, z: -680, s: 520, hue: '#3a2f6e' },
-    { x: -480, y: 200, z: -760, s: 620, hue: '#5e2a4a' },
-    { x: 120, y: -260, z: -700, s: 460, hue: '#23485e' },
+    { x: -160, y: 110, z: -640, s: 560, hue: '#7a4fd0' }, // purple, upper-left of viewport
+    { x: 300, y: -150, z: -720, s: 640, hue: '#b04a78' }, // magenta, lower-right
+    { x: 60, y: 230, z: -700, s: 500, hue: '#3a86a8' },   // teal, top
   ];
   for (const n of nebCfg) {
     const spr = makeNebula(n.hue);
@@ -239,17 +239,27 @@ function makeNebula(hue) {
   const col = new THREE.Color(hue);
   const rgb = `${(col.r * 255) | 0},${(col.g * 255) | 0},${(col.b * 255) | 0}`;
   // layered soft blobs
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 30; i++) {
     const x = s / 2 + (Math.random() - 0.5) * s * 0.8;
     const y = s / 2 + (Math.random() - 0.5) * s * 0.8;
-    const r = 20 + Math.random() * 70;
+    const r = 26 + Math.random() * 82;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(${rgb},${0.05 + Math.random() * 0.07})`);
+    g.addColorStop(0, `rgba(${rgb},${0.16 + Math.random() * 0.22})`);
     g.addColorStop(1, `rgba(${rgb},0)`);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   }
+  // a few brighter star-forming cores
+  for (let i = 0; i < 5; i++) {
+    const x = s / 2 + (Math.random() - 0.5) * s * 0.5;
+    const y = s / 2 + (Math.random() - 0.5) * s * 0.5;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 30);
+    g.addColorStop(0, `rgba(255,255,255,0.18)`);
+    g.addColorStop(0.4, `rgba(${rgb},0.22)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill();
+  }
   const tex = new THREE.CanvasTexture(c);
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 });
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 1.0 });
   return new THREE.Sprite(mat);
 }
 

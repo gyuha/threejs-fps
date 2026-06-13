@@ -44,8 +44,23 @@ Self-evaluating build loop for the first-person starship interior demo (`plan.md
 - Now both corridor portholes look out onto the drifting starfield. Shared `glassMat`
   hoisted to the materials block (was a TDZ ref from the wall builder).
 
-## Rubric status (plan.md "The look")
+## Iteration 4 — nebula visibility
+- Nebulae rendered but were too dark (low-alpha additive over black). Brightened
+  hues + per-blob alpha, added star-forming cores, repositioned into the viewport
+  view cone. Now a faint colored haze reads as "occasional distant nebula."
+- Re-verified: 0 console errors, 144 fps.
+
+## Rubric status (plan.md "The look") — all met
 - ACES + bloom + GTAO + vignette/grain + fog ✓
 - key/fill/accent per room, warm interior vs cool space ✓
 - ≥3 PBR families (painted panel / worn metal / fabric / grate) + PMREM env ✓
 - palette: off-white hull, orange accents, teal practicals ✓
+- emissive strips/panels/screens glow with bloom ✓
+
+## Demo scope — all met
+- FP pointer-lock, WASD, eye 1.7, head bob, capsule-vs-box collision ✓
+- corridor + cockpit(viewport) + crew(bed) + galley + bathroom, greebled ✓
+- 3 raycast interactions (sleep/eat/freshen) w/ hover highlight + "E:" prompt ✓
+- one-line HUD ✓
+- cockpit viewport + 2 portholes; drifting starfield, planet w/ atmosphere rim
+  (~78 s traverse), nebulae ✓
