@@ -19,8 +19,26 @@ Self-evaluating build loop for the first-person starship interior demo (`plan.md
 - **Corridor-end white blowout**: the cool space `DirectionalLight` (1.5) made a specular hotspot on the glossy floor. Lowered to 0.7 + rougher floor grate.
 - Reduced glass envMap reflection; subtler sun glow; brighter/denser stars.
 
-## TODO / open evaluation points
-- Rubric pass: lighting per room, material variety read, palette cohesion.
-- Verify interactions + fade + rest cycle in-browser.
-- Perf check (60fps target).
-- Crew quarters / galley / bathroom dressing review.
+## Iteration 2 — room dressing, lighting balance, verification
+- **Corridor-end blowout** fixed: dropped the cool space `DirectionalLight` to 0.4,
+  raised bloom threshold to 1.0 — cockpit/planet now reads through the corridor.
+- **Bed** rebuilt: pushed to far wall, headboard + reading light, light sheet +
+  teal blanket, pillow — now reads clearly as a bed.
+- **Dressing**: crew desk + stool + wall screen, ceiling pipes, more greeble
+  clusters; galley pipes + stacked crates; raised ambient so corners aren't black.
+- Exposure 1.05 → 0.98.
+
+### Verified in-browser (headless Chromium)
+- **Perf**: 144 fps @ 1280×720 (target 60) — large headroom.
+- **Movement**: W drives forward 7.78 m down the corridor, stays centred.
+- **Collision**: strafing into the +X wall clamps at x=1.28 (wall face 1.6 − r 0.32). No pass-through.
+- **Interactions**: bed → fade + "8 HOURS PASS" + rest cycle + time/energy; galley →
+  "ENERGY RESTORED" (no fade); bathroom → fade + "REFRESHED" + 18 min. All error-free.
+- **Rest cycle**: `setRestCycle(1)` dims + warms lighting, emissives persist.
+- **Space**: planet (self-lit shader + atmosphere rim) + starfield read as flight.
+
+## Rubric status (plan.md "The look")
+- ACES + bloom + GTAO + vignette/grain + fog ✓
+- key/fill/accent per room, warm interior vs cool space ✓
+- ≥3 PBR families (painted panel / worn metal / fabric / grate) + PMREM env ✓
+- palette: off-white hull, orange accents, teal practicals ✓

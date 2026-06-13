@@ -85,7 +85,7 @@ animate();
 // debug hooks for headless screenshotting / camera posing
 window.THREE = THREE;
 window.__demo = {
-  scene, camera, renderer, ship, space, player,
+  scene, camera, renderer, ship, space, player, interactions,
   // place the camera holder + look target without pointer lock
   pose(px, py, pz, lx, ly, lz) {
     player.holder.position.set(px, 0, pz);

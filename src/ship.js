@@ -48,6 +48,7 @@ export function buildShip(scene, env) {
   const tMetalDark = wornMetal({ key: 'dark', color: PALETTE.metalDark, rust: 0.3 });
   const tGrate = floorGrate({ key: 'floor', cells: 5 });
   const tFabricBed = fabric({ key: 'bed', color: '#39525a' });
+  const tFabricSheet = fabric({ key: 'sheet', color: '#8a948f' });
   const tFabricSeat = fabric({ key: 'seat', color: '#4a3326' });
 
   const hullMat = mat({ ...tHull, envMap: env, envMapIntensity: 0.7, metalness: 0.55, roughness: 0.8 });
@@ -58,6 +59,7 @@ export function buildShip(scene, env) {
   const grateMat = mat({ ...tGrate, envMap: env, envMapIntensity: 0.3, metalness: 0.25, roughness: 0.92 });
   const pipeMat = mat({ ...tMetal, envMap: env, envMapIntensity: 1.2, metalness: 1.0, roughness: 0.4, color: 0x9aa0a6 });
   const bedMat = mat({ ...tFabricBed, envMap: env, envMapIntensity: 0.3, roughness: 1.0, metalness: 0.0 });
+  const sheetMat = mat({ ...tFabricSheet, envMap: env, envMapIntensity: 0.3, roughness: 1.0, metalness: 0.0 });
   const seatMat = mat({ ...tFabricSeat, envMap: env, envMapIntensity: 0.3, roughness: 0.95, metalness: 0.05 });
 
   // tile the textures appropriately per use by cloning
@@ -243,22 +245,34 @@ export function buildShip(scene, env) {
   // ---------------------------------------------------------------------------
   const CQ = { x0: CW, x1: 6.4, z0: -3.2, z1: 3.2 };
   buildRoom(CQ, '#bdb8ac');
-  // bed
-  const bedX = (CQ.x0 + CQ.x1) / 2 + 0.8;
-  const bedFrame = box(2.2, 0.5, 1.3, metalDarkMat, bedX, 0.3, 1.6, true);
-  const mattress = box(2.0, 0.28, 1.15, bedMat, bedX, 0.62, 1.6, false);
-  const pillow = box(0.5, 0.16, 1.0, tile(bedMat, 1, 1), bedX - 0.7, 0.78, 1.6, false);
-  // blanket fold
-  box(1.0, 0.1, 1.18, tile(bedMat, 1, 1), bedX + 0.45, 0.74, 1.6, false);
+  // bed — pushed against the far (+X) wall, long axis along Z, head at aft end
+  const bedX = CQ.x1 - 0.85; // 5.55
+  const bedZ = 1.2, headZ = 2.55;
+  const bedFrame = box(1.55, 0.42, 2.6, metalDarkMat, bedX, 0.21, bedZ, true);
+  const mattress = box(1.42, 0.26, 2.45, sheetMat, bedX, 0.55, bedZ, false);
+  // blanket folded over the foot half (teal)
+  box(1.46, 0.12, 1.1, bedMat, bedX, 0.64, bedZ - 0.75, false);
+  const pillow = box(1.2, 0.2, 0.5, tile(sheetMat, 1, 1), bedX, 0.74, headZ - 0.35, false);
+  // headboard panel + reading light
+  const headboard = box(1.55, 0.95, 0.14, tile(accentMat, 1, 1), bedX, 0.85, headZ + 0.05, false);
+  strip(1.3, 0.05, 0.05, bedX, 1.45, headZ - 0.05, PALETTE.warm, 2.0);
   interactables.push({
     mesh: mattress, name: 'bed', prompt: 'Sleep',
-    highlightMeshes: [mattress, bedFrame, pillow],
+    highlightMeshes: [mattress, bedFrame, pillow, headboard],
   });
-  // headboard light
-  strip(1.6, 0.06, 0.06, bedX, 1.4, 1.0, PALETTE.warm, 2.0);
-  // storage lockers
-  for (let i = 0; i < 3; i++) box(0.9, 1.4, 0.5, tile(accentMat, 1, 1), CQ.x1 - 0.45, 0.7, -2.2 + i * 0.95, true);
-  greebleWall(CQ.x1 - 0.12, 2.0, 0.5, 1.5, 1.2, 'x');
+  // storage lockers along aft wall
+  for (let i = 0; i < 3; i++) box(0.95, 1.5, 0.55, tile(accentMat, 1, 1), CQ.x0 + 0.8 + i * 1.0, 0.75, CQ.z1 - 0.32, true);
+  // desk + stool + monitor on the -Z end wall
+  box(1.4, 0.08, 0.6, tile(metalMat, 1, 1), CQ.x0 + 1.4, 0.78, CQ.z0 + 0.4, true);
+  box(0.08, 0.78, 0.5, metalDarkMat, CQ.x0 + 0.85, 0.39, CQ.z0 + 0.4, false);
+  box(0.08, 0.78, 0.5, metalDarkMat, CQ.x0 + 1.95, 0.39, CQ.z0 + 0.4, false);
+  cyl(0.22, 0.1, seatMat, CQ.x0 + 1.4, 0.5, CQ.z0 + 0.95, 'y');
+  cyl(0.05, 0.5, metalMat, CQ.x0 + 1.4, 0.25, CQ.z0 + 0.95, 'y');
+  addWallScreen(CQ.x0 + 1.4, 1.45, CQ.z0 + 0.16, 'z', 1, env, emissiveMats, group);
+  // ceiling pipe run + wall greebles so no bare panels
+  cyl(0.06, CQ.z1 - CQ.z0, pipeMat, CQ.x0 + 0.4, CH - 0.22, (CQ.z0 + CQ.z1) / 2, 'z');
+  greebleWall(CQ.x1 - 0.12, 1.7, -1.6, 1.6, 1.4, 'x');
+  greebleWall(CQ.x0 + 2.6, 1.6, CQ.z0 + 0.12, 1.4, 1.4, 'z');
 
   // ---------------------------------------------------------------------------
   // GALLEY  (-X side, z -3..2.4)
@@ -286,6 +300,14 @@ export function buildShip(scene, env) {
   group.add(dispFace);
   interactables.push({ mesh: disp, name: 'galley', prompt: 'Eat', highlightMeshes: [disp, dispFace] });
   greebleWall(GAL.x0 + 0.12, 1.8, 1.5, 1.2, 1.0, 'x');
+  greebleWall(galX + 0.5, 1.6, GAL.z0 + 0.12, 1.6, 1.4, 'z');
+  // ceiling pipe run + a hanging conduit
+  cyl(0.06, GAL.z1 - GAL.z0, pipeMat, GAL.x1 - 0.4, CH - 0.22, (GAL.z0 + GAL.z1) / 2, 'z');
+  cyl(0.04, GAL.z1 - GAL.z0, metalDarkMat, GAL.x1 - 0.55, CH - 0.34, (GAL.z0 + GAL.z1) / 2, 'z');
+  // stacked supply crates in the corner
+  box(0.5, 0.5, 0.5, tile(metalMat, 1, 1), GAL.x0 + 1.3, 0.25, GAL.z1 - 0.5, true);
+  box(0.5, 0.5, 0.5, tile(accentMat, 1, 1), GAL.x0 + 1.3, 0.75, GAL.z1 - 0.5, false);
+  box(0.45, 0.45, 0.45, tile(metalDarkMat, 1, 1), GAL.x0 + 0.8, 0.22, GAL.z1 - 0.55, true);
 
   // ---------------------------------------------------------------------------
   // BATHROOM  (+X side aft, z 3.8..5.8) — tiny
@@ -338,12 +360,12 @@ export function buildShip(scene, env) {
   // LIGHTS
   // ---------------------------------------------------------------------------
   // ambient fill (very low, GTAO + emissive carry the rest)
-  const amb = new THREE.AmbientLight(0x3a4452, 0.5);
+  const amb = new THREE.AmbientLight(0x3a4452, 0.65);
   scene.add(amb);
-  practicalLights.push({ light: amb, baseIntensity: 0.5, baseColor: amb.color.clone(), warmShift: 0x4a3a30 });
+  practicalLights.push({ light: amb, baseIntensity: 0.65, baseColor: amb.color.clone(), warmShift: 0x4a3a30 });
 
   // cool space key light through the viewport (shadow-casting)
-  const spaceLight = new THREE.DirectionalLight(0xbcd2ff, 0.7);
+  const spaceLight = new THREE.DirectionalLight(0xbcd2ff, 0.4);
   spaceLight.position.set(0.5, 3.5, COCK_Z - 4);
   spaceLight.target.position.set(0, 1, 0);
   spaceLight.castShadow = true;
@@ -354,7 +376,7 @@ export function buildShip(scene, env) {
   spaceLight.shadow.bias = -0.0004;
   spaceLight.shadow.normalBias = 0.02;
   scene.add(spaceLight); scene.add(spaceLight.target);
-  practicalLights.push({ light: spaceLight, baseIntensity: 0.7, baseColor: spaceLight.color.clone(), warmShift: 0x6a4a3a, restIntensity: 0.25 });
+  practicalLights.push({ light: spaceLight, baseIntensity: 0.4, baseColor: spaceLight.color.clone(), warmShift: 0x6a4a3a, restIntensity: 0.15 });
 
   // warm practicals (point lights, no shadow) — one per zone
   function practical(x, y, z, color, intensity, dist) {

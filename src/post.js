@@ -71,9 +71,9 @@ export function createPost(renderer, scene, camera) {
   composer.addPass(gtao);
 
   // Bloom — emissive strips / screens glow without blowing out
-  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.45, 0.6, 0.9);
-  bloom.threshold = 0.9;
-  bloom.strength = 0.42;
+  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.4, 0.6, 1.0);
+  bloom.threshold = 1.0;
+  bloom.strength = 0.4;
   bloom.radius = 0.6;
   composer.addPass(bloom);
 

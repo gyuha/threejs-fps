@@ -171,5 +171,5 @@ export function createInteractions(camera, ship, controls) {
     }
   }
 
-  return { update };
+  return { update, _actions: ACTIONS };
 }
