@@ -50,6 +50,18 @@ Self-evaluating build loop for the first-person starship interior demo (`plan.md
   view cone. Now a faint colored haze reads as "occasional distant nebula."
 - Re-verified: 0 console errors, 144 fps.
 
+## Iteration 5 — start/controls robustness (bug: "click does nothing")
+- Root cause: console showed **"root document not valid for pointer lock"** — the
+  user's browser (embedded/preview context) blocks Pointer Lock. The overlay only
+  hid on the `lock` event, which never fired → nothing happened. A first patch that
+  re-showed the overlay on `pointerlockerror` just made it flicker back (same symptom).
+- Fix: rewrote `player.js` with an **own yaw/pitch look controller** — Pointer Lock
+  when available, **drag-to-look fallback** (hold mouse + move) when blocked. `enter()`
+  dismisses the overlay and sets `controls.active`; interactions gate on `active`,
+  not `isLocked`. `pointerlockerror` → stay in drag mode, overlay stays dismissed.
+- Verified with Pointer Lock blocked (same as the user): click hides overlay & it
+  stays hidden, `active=true`, simulated drag rotates the view 15°, scene renders.
+
 ## Rubric status (plan.md "The look") — all met
 - ACES + bloom + GTAO + vignette/grain + fog ✓
 - key/fill/accent per room, warm interior vs cool space ✓

@@ -50,22 +50,24 @@ const post = createPost(renderer, scene, camera);
 const startEl = document.getElementById('start');
 const loadingEl = document.getElementById('loading');
 
-// Hide the overlay on click for immediate feedback, then attempt pointer lock.
-// Don't couple the hide to the 'lock' event — if the lock request errors or is
-// delayed, the user would otherwise be stuck staring at the start screen.
-function requestLock() {
+// Entering the demo always dismisses the overlay and activates controls. We try
+// pointer lock for proper FPS look; if the browser blocks it (embedded/preview
+// browsers), the player falls back to drag-to-look — so the demo is never stuck.
+let lockBlocked = false;
+function enter() {
   startEl.classList.add('hide');
-  try { player.controls.lock(); } catch (e) { /* older API / blocked */ }
+  player.controls.active = true;
+  if (!lockBlocked) player.controls.lock();
 }
-startEl.addEventListener('click', requestLock);
-// clicking the game view re-locks after the user pressed ESC
+startEl.addEventListener('click', enter);
+// after ESC released a real pointer lock, clicking the view resumes it
 renderer.domElement.addEventListener('click', () => {
-  if (!player.controls.isLocked) requestLock();
+  if (player.controls.active && !player.controls.isLocked && !lockBlocked) player.controls.lock();
 });
 player.controls.addEventListener('lock', () => startEl.classList.add('hide'));
-player.controls.addEventListener('unlock', () => startEl.classList.remove('hide'));
-// if the browser refuses pointer lock, bring the overlay back so the user can retry
-document.addEventListener('pointerlockerror', () => startEl.classList.remove('hide'));
+player.controls.addEventListener('unlock', () => { if (!lockBlocked) startEl.classList.remove('hide'); });
+// pointer lock unavailable → stay in drag-look mode, keep the overlay dismissed
+document.addEventListener('pointerlockerror', () => { lockBlocked = true; });
 
 // ---- resize ----
 window.addEventListener('resize', () => {
@@ -99,10 +101,12 @@ animate();
 window.THREE = THREE;
 window.__demo = {
   scene, camera, renderer, ship, space, player, interactions,
-  // place the camera holder + look target without pointer lock
+  // place the camera holder + aim via yaw/pitch (the loop sets the quaternion)
   pose(px, py, pz, lx, ly, lz) {
     player.holder.position.set(px, 0, pz);
     camera.position.set(0, py, 0);
-    camera.lookAt(lx, ly, lz);
+    const dx = lx - px, dy = ly - py, dz = lz - pz;
+    const h = Math.hypot(dx, dz);
+    player.setLook(Math.atan2(-dx, -dz), Math.atan2(dy, h));
   },
 };

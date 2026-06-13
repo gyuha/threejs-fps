@@ -142,7 +142,7 @@ export function createInteractions(camera, ship, controls) {
 
   // ---- input ----
   document.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyE' && hovered && !busy && controls.isLocked) {
+    if (e.code === 'KeyE' && hovered && !busy && controls.active) {
       const fn = ACTIONS[hovered.userData.interactable.name];
       if (fn) fn();
     }
@@ -157,7 +157,7 @@ export function createInteractions(camera, ship, controls) {
       ship.setRestCycle(restCur);
     }
 
-    if (busy || !controls.isLocked) { if (hovered) { setHighlight(hovered.userData.interactable, false); hovered = null; hidePrompt(); } return; }
+    if (busy || !controls.active) { if (hovered) { setHighlight(hovered.userData.interactable, false); hovered = null; hidePrompt(); } return; }
 
     ray.setFromCamera(center, camera);
     const hits = ray.intersectObjects(targets, false);
