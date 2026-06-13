@@ -50,9 +50,22 @@ const post = createPost(renderer, scene, camera);
 const startEl = document.getElementById('start');
 const loadingEl = document.getElementById('loading');
 
+// Hide the overlay on click for immediate feedback, then attempt pointer lock.
+// Don't couple the hide to the 'lock' event — if the lock request errors or is
+// delayed, the user would otherwise be stuck staring at the start screen.
+function requestLock() {
+  startEl.classList.add('hide');
+  try { player.controls.lock(); } catch (e) { /* older API / blocked */ }
+}
+startEl.addEventListener('click', requestLock);
+// clicking the game view re-locks after the user pressed ESC
+renderer.domElement.addEventListener('click', () => {
+  if (!player.controls.isLocked) requestLock();
+});
 player.controls.addEventListener('lock', () => startEl.classList.add('hide'));
 player.controls.addEventListener('unlock', () => startEl.classList.remove('hide'));
-startEl.addEventListener('click', () => player.controls.lock());
+// if the browser refuses pointer lock, bring the overlay back so the user can retry
+document.addEventListener('pointerlockerror', () => startEl.classList.remove('hide'));
 
 // ---- resize ----
 window.addEventListener('resize', () => {
