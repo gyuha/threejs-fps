@@ -37,6 +37,13 @@ Self-evaluating build loop for the first-person starship interior demo (`plan.md
 - **Rest cycle**: `setRestCycle(1)` dims + warms lighting, emissives persist.
 - **Space**: planet (self-lit shader + atmosphere rim) + starfield read as flight.
 
+## Iteration 3 — porthole fix
+- **Portholes were decorative** (no wall opening → showed the wall behind the glass).
+  Rebuilt `corridorWallX` to cut a real window-band opening (sill + header fillers),
+  and replaced the torus ring with a square chunky metal frame + glass + corner bolts.
+- Now both corridor portholes look out onto the drifting starfield. Shared `glassMat`
+  hoisted to the materials block (was a TDZ ref from the wall builder).
+
 ## Rubric status (plan.md "The look")
 - ACES + bloom + GTAO + vignette/grain + fog ✓
 - key/fill/accent per room, warm interior vs cool space ✓

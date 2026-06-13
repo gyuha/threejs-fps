@@ -58,6 +58,11 @@ export function buildShip(scene, env) {
   const metalDarkMat = mat({ ...tMetalDark, envMap: env, envMapIntensity: 1.0, metalness: 1.0, roughness: 0.6 });
   const grateMat = mat({ ...tGrate, envMap: env, envMapIntensity: 0.3, metalness: 0.25, roughness: 0.92 });
   const pipeMat = mat({ ...tMetal, envMap: env, envMapIntensity: 1.2, metalness: 1.0, roughness: 0.4, color: 0x9aa0a6 });
+  // shared window glass — transparent, slight tint, lightly reflective
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x0a1a22, metalness: 0.0, roughness: 0.05, transparent: true, opacity: 0.14,
+    envMap: env, envMapIntensity: 0.4, side: THREE.DoubleSide,
+  });
   const bedMat = mat({ ...tFabricBed, envMap: env, envMapIntensity: 0.3, roughness: 1.0, metalness: 0.0 });
   const sheetMat = mat({ ...tFabricSheet, envMap: env, envMapIntensity: 0.3, roughness: 1.0, metalness: 0.0 });
   const seatMat = mat({ ...tFabricSeat, envMap: env, envMapIntensity: 0.3, roughness: 0.95, metalness: 0.05 });
@@ -148,28 +153,30 @@ export function buildShip(scene, env) {
   const wallT = 0.2;
   // +X corridor wall: opening for crew quarters (z -3..3) and bathroom (z 3.8..5.8)
   // build as segments
+  const PORT_W = 0.9, PORT_Y0 = 0.95, PORT_Y1 = 2.05; // porthole window band
   function corridorWallX(side) {
     const x = side * CW;
     const mtl = tile(hullMat, 4, 2);
-    // segments along z avoiding openings
-    let openings;
-    if (side > 0) openings = [[-3.0, 3.0], [3.8, 5.8]]; // crew + bathroom
-    else openings = [[-3.2, 2.6]];                       // galley (wider)
+    // door openings (full height) and porthole z-positions (window band only)
+    let doors, ports;
+    if (side > 0) { doors = [[-3.0, 3.0], [3.8, 5.8]]; ports = [-5.5]; } // crew + bathroom
+    else { doors = [[-3.2, 2.6]]; ports = [4.6]; }                       // galley
+    // both doors and porthole columns are z-gaps in the main wall run
+    const gaps = doors.slice();
+    for (const pz of ports) gaps.push([pz - PORT_W / 2, pz + PORT_W / 2]);
+    gaps.sort((a, b) => a[0] - b[0]);
     const segs = [];
     let z = Z_COCK;
-    const sorted = openings.slice().sort((a, b) => a[0] - b[0]);
-    for (const [o0, o1] of sorted) {
-      if (o0 > z) segs.push([z, o0]);
-      z = Math.max(z, o1);
-    }
+    for (const [o0, o1] of gaps) { if (o0 > z) segs.push([z, o0]); z = Math.max(z, o1); }
     if (z < Z_AFT) segs.push([z, Z_AFT]);
-    for (const [s0, s1] of segs) {
-      const len = s1 - s0;
-      box(wallT, CH, len, mtl, x, CH / 2, (s0 + s1) / 2, true);
-    }
-    // lintels above openings
-    for (const [o0, o1] of openings) {
-      box(wallT, 0.7, o1 - o0, tile(accentMat, 2, 1), x, CH - 0.35, (o0 + o1) / 2, false);
+    for (const [s0, s1] of segs) box(wallT, CH, s1 - s0, mtl, x, CH / 2, (s0 + s1) / 2, true);
+    // door lintels
+    for (const [o0, o1] of doors) box(wallT, 0.7, o1 - o0, tile(accentMat, 2, 1), x, CH - 0.35, (o0 + o1) / 2, false);
+    // porthole: fill below + above the window band, leaving the band open to space, then frame it
+    for (const pz of ports) {
+      box(wallT, PORT_Y0, PORT_W, mtl, x, PORT_Y0 / 2, pz, true);
+      box(wallT, CH - PORT_Y1, PORT_W, mtl, x, (CH + PORT_Y1) / 2, pz, true);
+      addPorthole(x, side, (PORT_Y0 + PORT_Y1) / 2, pz, PORT_Y1 - PORT_Y0, PORT_W, group, metalMat, glassMat);
     }
   }
   corridorWallX(1);
@@ -212,11 +219,7 @@ export function buildShip(scene, env) {
   }
   box(vpHalf * 2, 0.12, 0.18, metalMat, 0, vpY0, COCK_Z + 0.02, false);
   box(vpHalf * 2, 0.12, 0.18, metalMat, 0, vpY1, COCK_Z + 0.02, false);
-  // glass pane (transparent, slight tint + reflective)
-  const glassMat = new THREE.MeshStandardMaterial({
-    color: 0x0a1a22, metalness: 0.0, roughness: 0.05, transparent: true, opacity: 0.14,
-    envMap: env, envMapIntensity: 0.4, side: THREE.DoubleSide,
-  });
+  // glass pane (transparent, slight tint + reflective) — shared glassMat
   const glass = box(vpHalf * 2, vpY1 - vpY0, 0.03, glassMat, 0, (vpY0 + vpY1) / 2, COCK_Z + 0.05, false);
   glass.castShadow = false;
 
@@ -349,9 +352,7 @@ export function buildShip(scene, env) {
   for (let i = 0; i < 3; i++)
     cyl(0.04, Z_AFT - Z_COCK, metalDarkMat, -(CW - 0.1), 0.4 + i * 0.12, (Z_AFT + Z_COCK) / 2, 'z');
 
-  // corridor portholes (two on -X wall, beyond galley, near aft)
-  addPorthole(-CW, 1.5, 4.6, env, group);
-  addPorthole(CW, 1.5, -5.5, env, group); // +X wall near cockpit
+  // (corridor portholes are built inside corridorWallX, with real wall openings)
 
   // a readout near aft on +X solid wall (z ~ 5.9..6.5 region is solid)
   addWallScreen(CW - 0.12, 1.6, 6.0, 'x', -1, env, emissiveMats, group);
@@ -436,29 +437,35 @@ export function buildShip(scene, env) {
   }
 }
 
-// porthole window on a side wall (looks out to space)
-function addPorthole(x, y, z, env, group) {
-  const sx = x > 0 ? -1 : 1; // inward normal
-  // ring frame
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(0.5, 0.09, 12, 28),
-    new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 1.0, roughness: 0.4, envMap: env, envMapIntensity: 1.1 })
-  );
-  ring.position.set(x + sx * 0.02, y, z); ring.rotation.y = Math.PI / 2;
-  group.add(ring);
-  // bolts on ring
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 8),
+// Square framed porthole over a real opening in a corridor side wall.
+// x: wall plane x, side: +1/-1 (wall is at +/-CW), cy/cz: window centre,
+// winH/winW: opening size. Builds a chunky metal frame + glass + corner bolts.
+function addPorthole(x, side, cy, cz, winH, winW, group, frameMat, glassMat) {
+  const inX = x - side * 0.02; // a touch inward
+  const frame = frameMat;
+  const t = 0.1, p = 0.12; // bar cross-section, proud depth
+  // top / bottom bars (run along z)
+  for (const sy of [-1, 1]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(p, t, winW + 0.18), frame);
+    bar.position.set(inX, cy + sy * (winH / 2 + 0.02), cz);
+    bar.castShadow = bar.receiveShadow = true; group.add(bar);
+  }
+  // left / right bars (run along y)
+  for (const sz of [-1, 1]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(p, winH + 0.18, t), frame);
+    bar.position.set(inX, cy, cz + sz * (winW / 2 + 0.02));
+    bar.castShadow = bar.receiveShadow = true; group.add(bar);
+  }
+  // corner bolts
+  for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.05, 8),
       new THREE.MeshStandardMaterial({ color: 0x70747a, metalness: 1, roughness: 0.5 }));
-    b.position.set(x + sx * 0.04, y + Math.sin(a) * 0.5, z + Math.cos(a) * 0.5);
+    b.position.set(inX - side * 0.04, cy + sy * (winH / 2 + 0.02), cz + sz * (winW / 2 + 0.02));
     b.rotation.z = Math.PI / 2; group.add(b);
   }
-  // glass
-  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.46, 28),
-    new THREE.MeshStandardMaterial({ color: 0x0a1a22, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.16, envMap: env, envMapIntensity: 0.4, side: THREE.DoubleSide }));
-  glass.position.set(x + sx * 0.06, y, z); glass.rotation.y = Math.PI / 2;
-  group.add(glass);
+  // glass pane filling the opening
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, winH, winW), glassMat);
+  glass.position.set(x, cy, cz); group.add(glass);
 }
 
 // small glowing wall readout
@@ -468,10 +475,16 @@ function addWallScreen(x, y, z, axis, sx, env, emissiveMats, group) {
   emissiveMats.push({ m, base: 1.3, color: new THREE.Color(0xffffff) });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), m);
   mesh.position.set(x, y, z);
-  if (axis === 'x') mesh.rotation.y = sx * Math.PI / 2;
+  const bezMat = new THREE.MeshStandardMaterial({ color: 0x2a2c30, metalness: 0.9, roughness: 0.5, envMap: env });
+  let bz;
+  if (axis === 'x') {
+    mesh.rotation.y = sx * Math.PI / 2;
+    bz = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.82), bezMat);
+    bz.position.set(x + sx * 0.02, y, z);
+  } else { // 'z' wall, faces +z
+    bz = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.62, 0.06), bezMat);
+    bz.position.set(x, y, z - sx * 0.02);
+  }
   group.add(mesh);
-  // bezel
-  const bz = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.82),
-    new THREE.MeshStandardMaterial({ color: 0x2a2c30, metalness: 0.9, roughness: 0.5, envMap: env }));
-  bz.position.set(x + sx * 0.02, y, z); group.add(bz);
+  group.add(bz);
 }
