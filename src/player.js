@@ -66,13 +66,20 @@ export function createPlayer(camera, domElement, colliders) {
   // --- keyboard ---
   const keys = { w: false, a: false, s: false, d: false, shift: false };
   const onKey = (e, down) => {
+    // ignore browser/OS shortcut combos so they still work
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    let handled = true;
     switch (e.code) {
       case 'KeyW': case 'ArrowUp': keys.w = down; break;
       case 'KeyS': case 'ArrowDown': keys.s = down; break;
       case 'KeyA': case 'ArrowLeft': keys.a = down; break;
       case 'KeyD': case 'ArrowRight': keys.d = down; break;
       case 'ShiftLeft': case 'ShiftRight': keys.shift = down; break;
+      case 'KeyE': break; // handled by interactions; swallow here too
+      default: handled = false;
     }
+    // preventDefault on keys we own stops the macOS "unhandled key" beep on repeat
+    if (handled) e.preventDefault();
   };
   document.addEventListener('keydown', (e) => onKey(e, true));
   document.addEventListener('keyup', (e) => onKey(e, false));
