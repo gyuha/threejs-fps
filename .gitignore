@@ -1,5 +1,5 @@
 node_modules
 dist
 .playwright-mcp
-shot-*.jpeg
-final-*.jpeg
+*.jpeg
+*.png
